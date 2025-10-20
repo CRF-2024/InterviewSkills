@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Residency Interview Flashcards</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+  body.dark {
+    background: #222;
+    color: #eee;
+  }
+  #app {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 20px;
+    max-width: 1500px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  #flashcard {
+    width: 200%;
+    
+    height: 300px;
+    perspective: 1000px;
+    cursor: pointer;
+  }
+  .card-inner {
+    position: relative;
+    width: 200%;
+    
+    height: 100%;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+  }
+  .card-inner.flipped {
+    transform: rotateY(180deg);
+  }
+  .side {
+    position: absolute;
+    width: 80%;
+    height: 100%;
+    padding: 20px;
+    backface-visibility: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 18px;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    text-align: center;
+    word-break: break-word;
+    background: white;
+  }
+  .back {
+    transform: rotateY(180deg);
+    background: #f8f9fa;
+  }
+  body.dark .side.front { background: #333; color: #eee; }
+  body.dark .side.back { background: #444; color: #eee; }
+
+  /* Progress */
+  #progress {
+    margin: 15px 0;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  /* Bottom navbar */
+  #navbar {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 10px 5px;
+    background: #ddd;
+    border-top: 1px solid #ccc;
+  }
+  body.dark #navbar { background: #333; }
+
+  #navbar button {
+    flex: 1 1 40%;
+    padding: 10px 5px;
+    margin: 2px;
+    font-size: 14px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .next { background: #007bff; color: #fff; }
+  .shuffle { background: #28a745; color: #fff; }
+  .favorite { background: #ffc107; color: #000; }
+  .toggle-theme { background: #6c757d; color: #fff; }
+  .review { background: #17a2b8; color: #fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <p id="progress">Card 1 / 20</p>
+  <p id="horizon"></p>
+  <div id="flashcard">
+    <div class="card-inner" id="cardInner">
+      <div class="side front" id="question"></div>
+      <div class="side back" id="answer"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom Navbar -->
+<div id="navbar">
+  <button class="next" onclick="nextCard()">Next</button>
+  <button class="shuffle" onclick="shuffleCards()">Shuffle</button>
+  <button class="favorite" onclick="toggleFavorite()">★ Favorite</button>
+  <button class="toggle-theme" onclick="toggleTheme()">Dark/Light</button>
+  <button class="review" onclick="toggleReviewFavorites()">Review Favorites</button>
+</div>
+
+<script>
+const flashcards = [
+  // 1-2: Tell me about yourself
+  {question: "Tell me about yourself ", answer: "I’m a recent graduate from XYZ University with a strong interest in internal medicine.", favorite: false},
+  {question: "Tell me about yourself ", answer: "I grew up in a small town with limited access to healthcare, which inspired me to pursue medicine.", favorite: false},
+
+  // 3-4: Why did you choose this specialty?
+  {question: "Why did you choose this specialty?", answer: "I chose pediatrics because I enjoy building long-term relationships with patients and their families.", favorite: false},
+  {question: "Why did you choose this specialty?", answer: "Emergency medicine excites me due to the fast-paced environment and teamwork.", favorite: false},
+
+  // 5-6: What are your strengths?
+  {question: "What are your strengths?", answer: "Adaptability - I quickly integrated into different teams during rotations.", favorite: false},
+  {question: "What are your strengths?", answer: "Communication skills - I explain complex treatment plans clearly to patients and families.", favorite: false},
+
+  // 7-8: What are your weaknesses?
+  {question: "What are your weaknesses?", answer: "Taking on too many responsibilities, now managed with prioritization.", favorite: false},
+  {question: "What are your weaknesses?", answer: "Overly detail-oriented, now balanced with time limits.", favorite: false},
+
+  // 9-10: Describe a challenging situation and how you handled it
+  {question: "Describe a challenging situation and how you handled it ", answer: "Child with asthma worsened - coordinated with team and reassured family.", favorite: false},
+  {question: "Describe a challenging situation and how you handled it ", answer: "Post-op complication - collaborated with team to adjust care.", favorite: false},
+
+  // 11-12: Why should we select you?
+  {question: "Why should we select you?", answer: "Clinical skills, collaborative mindset, commitment to patient care.", favorite: false},
+  {question: "Why should we select you?", answer: "Dedication to learning and teamwork aligns with program values.", favorite: false},
+
+  // 13-14: Tell me about a time you failed
+  {question: "Tell me about a time you failed ", answer: "Missed a research deadline - improved time management.", favorite: false},
+  {question: "Tell me about a time you failed ", answer: "Difficult patient interaction - learned to use empathy and active listening.", favorite: false},
+
+  // 15-16: How do you handle stress?
+  {question: "How do you handle stress?", answer: "Organized planning and mindfulness.", favorite: false},
+  {question: "How do you handle stress?", answer: "Exercise, mentor discussion, breaking tasks into steps.", favorite: false},
+
+  // 17-18: Tell me about a time you worked in a team
+  {question: "Tell me about a time you worked in a team ", answer: "ICU rotation - collaborated with nurses and attendings.", favorite: false},
+  {question: "Tell me about a time you worked in a team ", answer: "Research project - coordinated peers to meet deadlines.", favorite: false},
+
+  // 19-20: How do you handle conflicts?
+  {question: "How do you handle conflicts?", answer: "Calmly, listen to all parties, find solution.", favorite: false},
+  {question: "How do you handle conflicts?", answer: "Open communication and focus on shared goals.", favorite: false},
+
+  // 21-22: What motivates you?
+  {question: "What motivates you?", answer: "Improving patient outcomes.", favorite: false},
+  {question: "What motivates you?", answer: "Continuous learning and mentoring.", favorite: false},
+
+  // 23-24: How do you prioritize tasks?
+  {question: "How do you prioritize tasks?", answer: "Assess urgency and impact, create structured plan.", favorite: false},
+  {question: "How do you prioritize tasks?", answer: "Use checklists and time-blocking.", favorite: false},
+
+  // 25-26: Tell me about a leadership experience
+  {question: "Tell me about a leadership experience ", answer: "Led student health initiative for free clinics.", favorite: false},
+  {question: "Tell me about a leadership experience ", answer: "Led small team in surgery rotation for pre-op prep.", favorite: false},
+
+  // 27-28: How do you handle feedback?
+  {question: "How do you handle feedback?", answer: "Listen, reflect, implement changes.", favorite: false},
+  {question: "How do you handle feedback?", answer: "View as growth opportunity, seek clarification.", favorite: false},
+
+  // 29-30: Tell me about a time you made a clinical decision under pressure
+  {question: "Tell me about a time you made a clinical decision under pressure ", answer: "Recognized sepsis and initiated protocol.", favorite: false},
+  {question: "Tell me about a time you made a clinical decision under pressure ", answer: "Identified medication error and corrected treatment safely.", favorite: false},
+
+  // 31-32: Where do you see yourself in 5 years?
+  {question: "Where do you see yourself in 5 years?", answer: "Competent physician, mentoring, research.", favorite: false},
+  {question: "Where do you see yourself in 5 years?", answer: "Skilled clinician, leadership, quality improvement.", favorite: false},
+
+  // 33-34: How do you handle ethical dilemmas?
+  {question: "How do you handle ethical dilemmas?", answer: "Consult guidelines, discuss with supervisors, prioritize patient welfare.", favorite: false},
+  {question: "How do you handle ethical dilemmas?", answer: "Analyze situation, gather input, align with patient values.", favorite: false},
+
+  // 35-36: Tell me about a research experience
+  {question: "Tell me about a research experience ", answer: "Hypertension study presented at conference.", favorite: false},
+  {question: "Tell me about a research experience ", answer: "ICU quality improvement project, proposed workflow changes.", favorite: false},
+
+  // 37-38: What do you do in your free time?
+  {question: "What do you do in your free time?", answer: "Hiking and volunteering.", favorite: false},
+  {question: "What do you do in your free time?", answer: "Reading medical literature, mentoring, mindfulness.", favorite: false},
+
+  // 39-40: Do you have any questions for us?
+  {question: "Do you have any questions for us?", answer: "Can you describe the mentorship opportunities?", favorite: false},
+  {question: "Do you have any questions for us?", answer: "How does the program support resident wellness?", favorite: false}
+];
+
+let currentIndex = 0;
+let reviewFavoritesOnly = false;
+
+function showCard() {
+  const cardsToShow = reviewFavoritesOnly ? flashcards.filter(c => c.favorite) : flashcards;
+  if(cardsToShow.length === 0){
+    document.getElementById('question').textContent = "No cards to review!";
+    document.getElementById('answer').textContent = "";
+    document.getElementById('progress').textContent = "0 / 0";
+    return;
+  }
+  if(currentIndex >= cardsToShow.length) currentIndex = 0;
+  const card = cardsToShow[currentIndex];
+  document.getElementById('cardInner').classList.remove('flipped');
+  document.getElementById('question').textContent = card.question;
+  document.getElementById('answer').textContent = card.answer;
+  document.getElementById('progress').textContent = `Card ${currentIndex + 1} / ${cardsToShow.length}`;
+  updateFavoriteButton();
+}
+
+function nextCard() {
+  const cardsToShow = reviewFavoritesOnly ? flashcards.filter(c => c.favorite) : flashcards;
+  if(cardsToShow.length === 0) return;
+  currentIndex = (currentIndex + 1) % cardsToShow.length;
+  showCard();
+}
+
+function shuffleCards() {
+  const cardsToShuffle = reviewFavoritesOnly ? flashcards.filter(c => c.favorite) : flashcards;
+  for (let i = cardsToShuffle.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cardsToShuffle[i], cardsToShuffle[j]] = [cardsToShuffle[j], cardsToShuffle[i]];
+  }
+  currentIndex = 0;
+  showCard();
+}
+
+function toggleFavorite() {
+  const cardsToShow = reviewFavoritesOnly ? flashcards.filter(c => c.favorite) : flashcards;
+  if(cardsToShow.length === 0) return;
+  const card = cardsToShow[currentIndex];
+  card.favorite = !card.favorite;
+  updateFavoriteButton();
+}
+
+function updateFavoriteButton() {
+  const cardsToShow = reviewFavoritesOnly ? flashcards.filter(c => c.favorite) : flashcards;
+  if(cardsToShow.length === 0){
+    document.querySelector('.favorite').textContent = "★ Favorite";
+    return;
+  }
+  const card = cardsToShow[currentIndex];
+  document.querySelector('.favorite').textContent = card.favorite ?"★ Favorited" : "★ Favorite";
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  showCard();
+}
+
+function toggleReviewFavorites() {
+  reviewFavoritesOnly = !reviewFavoritesOnly;
+  currentIndex = 0;
+  showCard();
+  document.querySelector('.review').textContent = reviewFavoritesOnly ?"Review All" : "Review Favorites";
+}
+
+document.getElementById('flashcard').addEventListener('click', () => {
+  document.getElementById('cardInner').classList.toggle('flipped');
+});
+
+showCard();
+</script>
+</body>
+</html>
